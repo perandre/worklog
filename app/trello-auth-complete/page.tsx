@@ -19,11 +19,13 @@ export default function TrelloAuthCompletePage() {
       return
     }
 
-    const callbackUrl = `/api/auth/trello/callback?token=${encodeURIComponent(token)}`
-
-    fetch(callbackUrl)
-      .then(() => {
-        router.replace("/?trello_connected=true")
+    fetch("/api/auth/trello/callback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    })
+      .then((res) => {
+        router.replace(res.ok ? "/?trello_connected=true" : "/?trello_error=store_failed")
       })
       .catch(() => {
         router.replace("/?trello_error=store_failed")
