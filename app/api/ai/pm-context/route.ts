@@ -13,6 +13,9 @@ export async function GET(request: Request) {
     const adapter = getPmAdapter(session.user?.email ?? undefined, session.milientUserId)
     const { searchParams } = new URL(request.url)
     const date = searchParams.get("date") || new Date().toISOString().split("T")[0]
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return NextResponse.json({ error: "Invalid date format. Use YYYY-MM-DD" }, { status: 400 })
+    }
 
     const [projects, activityTypes, allocations, existingRecords, timeLockDate] = await Promise.all([
       adapter.getProjects(),
