@@ -1,46 +1,39 @@
 import { NextRequest, NextResponse } from "next/server"
 import { cookies } from "next/headers"
+import { auth } from "@/app/lib/auth"
 
-// NOTE:
-// Trello's "response_type=token" flow normally returns the token in the URL fragment,
-// which is only visible client-side. This callback route is provided as a placeholder
-// if you decide to implement a client-side fragment parser and then POST the token here.
-//
-// For now, this route accepts a `token` query parameter and stores it in an HTTP-only cookie.
+// Trello's "response_type=token" flow returns the token in the URL fragment, which is
+// only visible client-side. /trello-auth-complete reads it and POSTs it here.
+// POST + session check means a cross-site page cannot plant its own token in a
+// victim's cookie, and the token never appears in a URL or access log.
 
-export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams
-  const token = searchParams.get("token")
-  const error = searchParams.get("error")
-  const origin = request.nextUrl.origin
-
-  if (error) {
-    console.error("Trello OAuth error:", error)
-    return NextResponse.redirect(new URL("/?trello_error=" + error, origin))
+export async function POST(request: NextRequest) {
+  const session = await auth()
+  if (!session?.accessToken) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
   }
 
-  if (!token) {
-    // In a real implementation, you might redirect to a page that can read the
-    // fragment part of the URL and then call a POST endpoint with the token.
-    return NextResponse.redirect(new URL("/?trello_error=no_token", origin))
-  }
-
+  let token: unknown
   try {
-    const cookieStore = await cookies()
-    cookieStore.set("trello_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 365, // 1 year
-      path: "/",
-    })
-
-    console.log("[Trello] OAuth successful, token stored")
-
-    return NextResponse.redirect(new URL("/?trello_connected=true", origin))
-  } catch (err) {
-    console.error("Trello OAuth error:", err)
-    return NextResponse.redirect(new URL("/?trello_error=store_failed", origin))
+    ;({ token } = await request.json())
+  } catch {
+    return NextResponse.json({ error: "Invalid body" }, { status: 400 })
   }
-}
 
+  if (typeof token !== "string" || !/^[A-Za-z0-9]{32,256}$/.test(token)) {
+    return NextResponse.json({ error: "Invalid token" }, { status: 400 })
+  }
+
+  const cookieStore = await cookies()
+  cookieStore.set("trello_token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 365, // 1 year
+    path: "/",
+  })
+
+  console.log("[Trello] OAuth successful, token stored")
+
+  return NextResponse.json({ success: true })
+}
