@@ -28,6 +28,12 @@ async function tryResolveMilientUserId(email: string | null | undefined): Promis
   }
 }
 
+const ALLOWED_EMAIL_DOMAIN = (process.env.ALLOWED_EMAIL_DOMAIN || "frontkom.com").toLowerCase()
+
+function isAllowedEmail(email: string | null | undefined): boolean {
+  return !!email && email.toLowerCase().endsWith(`@${ALLOWED_EMAIL_DOMAIN}`)
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
     Google({
@@ -51,8 +57,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, account }): Promise<ExtendedJWT> {
+    async signIn({ profile }) {
+      return profile?.email_verified === true && isAllowedEmail(profile.email)
+    },
+    async jwt({ token, account }): Promise<ExtendedJWT | null> {
       const extToken = token as ExtendedJWT
+
+      // Drop sessions issued before the domain restriction existed
+      if (!isAllowedEmail(extToken.email)) return null
 
       // Initial sign in
       if (account) {
