@@ -1,6 +1,6 @@
 {
   "name": "worklog",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -29,7 +29,7 @@
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.23",
@@ -41,6 +41,7 @@
     "tailwindcss": "^4.1.18",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5.0.0",
-    "vitest": "^2.0.0"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }
