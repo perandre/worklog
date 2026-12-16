@@ -1,11 +1,5 @@
-import { dirname } from "node:path"
-import { fileURLToPath } from "node:url"
-import { FlatCompat } from "@eslint/eslintrc"
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const compat = new FlatCompat({ baseDirectory: __dirname })
+import nextVitals from "eslint-config-next/core-web-vitals"
+import nextTs from "eslint-config-next/typescript"
 
 const eslintConfig = [
   {
@@ -19,7 +13,8 @@ const eslintConfig = [
       "tmp/**",
     ],
   },
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
+  ...nextVitals,
+  ...nextTs,
   {
     rules: {
       "@typescript-eslint/no-unused-vars": [
@@ -38,6 +33,10 @@ const eslintConfig = [
       // routes (e.g. /api/auth/slack) that 302-redirect to the provider.
       // <Link> is for page navigation and would break this flow.
       "@next/next/no-html-link-for-pages": "off",
+      // New in eslint-plugin-react-hooks v7 (bundled with eslint-config-next 16).
+      // Surface pre-existing client hydration effects as warnings to burn down
+      // incrementally rather than blocking the Next.js 16 upgrade.
+      "react-hooks/set-state-in-effect": "warn",
     },
   },
   {
